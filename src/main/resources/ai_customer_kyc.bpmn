@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.48.0">
+  <bpmn:process id="ai-customer-kyc" name="AI Customer KYC Process" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" name="Receive Request">
+      <bpmn:outgoing>Flow_To_Merge</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_Merge">
+      <bpmn:incoming>Flow_To_Merge</bpmn:incoming>
+      <bpmn:incoming>Flow_LoopBack_1</bpmn:incoming>
+      <bpmn:incoming>Flow_LoopBack_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_LLM</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_To_Merge" sourceRef="StartEvent_1" targetRef="Gateway_Merge" />
+    <bpmn:serviceTask id="Task_LLM_Orchestrator" name="LLM Orchestrator (Reasoning)">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="llm-orchestrator" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_To_LLM</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_Decision</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_To_LLM" sourceRef="Gateway_Merge" targetRef="Task_LLM_Orchestrator" />
+    <bpmn:exclusiveGateway id="Gateway_Decision" name="Next Action?">
+      <bpmn:incoming>Flow_To_Decision</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_GetCustomer</bpmn:outgoing>
+      <bpmn:outgoing>Flow_To_ValidateKyc</bpmn:outgoing>
+      <bpmn:outgoing>Flow_To_Complete</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_To_Decision" sourceRef="Task_LLM_Orchestrator" targetRef="Gateway_Decision" />
+    <bpmn:serviceTask id="Tool_GetCustomer" name="Tool: Get Customer">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="get-customer-tool" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_To_GetCustomer</bpmn:incoming>
+      <bpmn:outgoing>Flow_LoopBack_1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_To_GetCustomer" name="getCustomer" sourceRef="Gateway_Decision" targetRef="Tool_GetCustomer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=nextAction = "getCustomer"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_LoopBack_1" sourceRef="Tool_GetCustomer" targetRef="Gateway_Merge" />
+    <bpmn:serviceTask id="Tool_ValidateKyc" name="Tool: Validate KYC">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="validate-kyc-tool" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_To_ValidateKyc</bpmn:incoming>
+      <bpmn:outgoing>Flow_LoopBack_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_To_ValidateKyc" name="validateKyc" sourceRef="Gateway_Decision" targetRef="Tool_ValidateKyc">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=nextAction = "validateKyc"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_LoopBack_2" sourceRef="Tool_ValidateKyc" targetRef="Gateway_Merge" />
+    <bpmn:serviceTask id="Task_LogStatus" name="Log Status">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="log-final-status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_To_Complete</bpmn:incoming>
+      <bpmn:outgoing>Flow_End</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="Flow_To_Complete" name="complete" sourceRef="Gateway_Decision" targetRef="Task_LogStatus">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=nextAction = "complete"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="EndEvent_1" name="End">
+      <bpmn:incoming>Flow_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_End" sourceRef="Task_LogStatus" targetRef="EndEvent_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="ai-customer-kyc">
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="152" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="128" y="278" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Merge_di" bpmnElement="Gateway_Merge" isMarkerVisible="true">
+        <dc:Bounds x="245" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LLM_Orchestrator_di" bpmnElement="Task_LLM_Orchestrator">
+        <dc:Bounds x="350" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Decision_di" bpmnElement="Gateway_Decision" isMarkerVisible="true">
+        <dc:Bounds x="505" y="235" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="499" y="285" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tool_ValidateKyc_di" bpmnElement="Tool_ValidateKyc">
+        <dc:Bounds x="580" y="350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_LogStatus_di" bpmnElement="Task_LogStatus">
+        <dc:Bounds x="650" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="802" y="242" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="810" y="278" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tool_GetCustomer_di" bpmnElement="Tool_GetCustomer">
+        <dc:Bounds x="590" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_To_Merge_di" bpmnElement="Flow_To_Merge">
+        <di:waypoint x="188" y="260" />
+        <di:waypoint x="245" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_LLM_di" bpmnElement="Flow_To_LLM">
+        <di:waypoint x="295" y="260" />
+        <di:waypoint x="350" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_Decision_di" bpmnElement="Flow_To_Decision">
+        <di:waypoint x="450" y="260" />
+        <di:waypoint x="505" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_GetCustomer_di" bpmnElement="Flow_To_GetCustomer">
+        <di:waypoint x="530" y="235" />
+        <di:waypoint x="530" y="150" />
+        <di:waypoint x="590" y="150" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="514" y="183" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LoopBack_1_di" bpmnElement="Flow_LoopBack_1">
+        <di:waypoint x="640" y="110" />
+        <di:waypoint x="640" y="80" />
+        <di:waypoint x="270" y="80" />
+        <di:waypoint x="270" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_ValidateKyc_di" bpmnElement="Flow_To_ValidateKyc">
+        <di:waypoint x="530" y="285" />
+        <di:waypoint x="530" y="390" />
+        <di:waypoint x="580" y="390" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="517" y="328" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_LoopBack_2_di" bpmnElement="Flow_LoopBack_2">
+        <di:waypoint x="630" y="430" />
+        <di:waypoint x="630" y="460" />
+        <di:waypoint x="270" y="460" />
+        <di:waypoint x="270" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_Complete_di" bpmnElement="Flow_To_Complete">
+        <di:waypoint x="555" y="260" />
+        <di:waypoint x="650" y="260" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="580" y="235" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_End_di" bpmnElement="Flow_End">
+        <di:waypoint x="750" y="260" />
+        <di:waypoint x="802" y="260" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,13 @@
+server:
+  port: 8090
+spring:
+  application:
+    name: camunda8-ai-poc
+
+camunda:
+  client:
+    mode: self-managed
+    auth:
+      method: none
+    grpc-address: http://127.0.0.1:26500
+    rest-address: http://127.0.0.1:8080
